@@ -1,6 +1,8 @@
 # PashuSetu
 ### A Smart Livestock Management Application
 
+Maintained by annu2705.
+
 PashuSetu is an AI-powered livestock management application that uses computer vision and deep learning to identify cattle breeds from images. The system is designed to support farmers, veterinarians, and agri-tech platforms by providing quick and reliable breed classification through an easy-to-use web interface.
 
 ---
