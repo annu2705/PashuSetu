@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.env
+
+dataset/
+images/
+model/*.h5
+model/*.h5.bak
+model/*.h5.bak2

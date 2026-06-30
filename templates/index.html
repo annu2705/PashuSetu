@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Cattle Breed Identifier</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="logo">
+        <img src="static/logo.png" alt="Logo">
+    </div>
+
+    <div class="container">
+        <h1>Cattle Breed Scanner 🐄</h1>
+
+        <form method="POST" enctype="multipart/form-data">
+            <input type="file" name="image" required>
+            <br><br>
+            <button type="submit">Predict Breed</button>
+        </form>
+
+        {% if breed %}
+        <h2>Predicted Breed:</h2>
+        <h3>{{ breed }}</h3>
+        <img src="/static/uploaded.jpg" width="300">
+
+        <br><br>
+
+        <form action="/quiz" method="get">
+            <input type="hidden" name="breed" value="{{ breed }}">
+            <button type="submit">Continue to Quiz</button>
+        </form>
+        {% endif %}
+
+        {% if confidence %}
+        {% if not breed %}
+        <h3 style="color:red;">❌ Not a cattle image</h3>
+        <p>Please upload a clear cattle image 🐄</p>
+        {% else %}
+        <h2>Predicted Breed:</h2>
+        <h3>{{ breed }}</h3>
+        <p>Confidence: {{ (confidence * 100) | round(2) }}%</p>
+
+        <a href="/quiz?breed={{ breed }}">
+            <button>Continue to Quiz</button>
+        </a>
+        {% endif %}
+        {% endif %}
+
+
+    </div>
+
+</body>
+
+</html>

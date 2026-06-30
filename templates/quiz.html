@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Quiz UI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            background: #ffffff;
+            display: flex;
+            justify-content: center;
+            padding: 40px 0;
+        }
+
+        .logo {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 80px;
+            height: 80px;
+            background: #ffffff;
+            border-radius: 8px;
+        }
+
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .container {
+            width: 80%;
+            max-width: 900px;
+            background: #eef0f3;
+            border-radius: 12px;
+            padding: 30px;
+            overflow: hidden;
+        }
+
+        /* Progress */
+        .progress-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 6px;
+            background: #d7d9dc;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #000;
+            transition: width 0.4s ease;
+        }
+
+        .progress-count {
+            background: #d7d9dc;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        /* Content animation */
+        .content {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .content.fade-out {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        .content.fade-in {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Question */
+        .question {
+            margin: 35px 0 25px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        /* Options */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .option {
+            background: #fff;
+            padding: 18px 22px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.25s ease;
+        }
+
+        .option:hover {
+            border-color: #000;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .option.selected {
+            border-color: #133dbb;
+            background: #e6edff;
+        }
+
+        /* Button */
+        .button-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .choose-btn {
+            background: #a9adb3;
+            color: #fff;
+            border: none;
+            padding: 18px 80px;
+            border-radius: 40px;
+            font-size: 16px;
+            cursor: not-allowed;
+            transition: all 0.3s ease;
+        }
+
+        .choose-btn.active {
+            background: #133dbb;
+            cursor: pointer;
+        }
+
+        .choose-btn.active:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        .choose-btn.active:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="logo">
+        <img src="static/logo.png" alt="Logo">
+    </div>
+
+
+    <div class="container">
+
+        <div class="progress-wrapper">
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+            <div class="progress-count"></div>
+        </div>
+
+        <div class="content">
+            <div class="question"></div>
+            <div class="options"></div>
+        </div>
+
+        <div class="button-wrapper">
+            <button class="choose-btn" disabled>CHOOSE</button>
+        </div>
+
+    </div>
+
+    <script>
+        /* =====================
+           🔥 ONLY THIS DATA CHANGES
+           ===================== */
+        const questions = [
+            // {
+            //     text: "Little interest or pleasure in doing things",
+            //     options: ["Not at all", "Several days", "More than half", "Nearly every day"]
+            // },
+            // {
+            //     text: "Feeling down, depressed, or hopeless",
+            //     options: ["Not at all", "Several days", "More than half", "Nearly every day"]
+            // },
+            // {
+            //     text: "Trouble falling or staying asleep",
+            //     options: ["Not at all", "Several days", "More than half", "Nearly every day"]
+            // }
+
+
+            {
+                text: "What is the gender of your cattle? or आपके पशु का लिंग क्या है?",
+                options: ["Cow (गाय)", "Buffalo (भैंस)", "Ox (बैल)", "Male Buffalo (भैंसा)"]
+            },
+            {
+                text: "In which age group does your cattle fall? (Month/Year) or आपकी गाय/भैंस की उम्र किस श्रेणी में आती है?",
+                options: ["Calf (0–12 Montths)", "Young (1–3 years)", "Adult (3–8 years)", "Old (Above 8 years) "]
+            },
+            {
+                text: "Is the cattle pregnant? or क्या पशु गर्भवती है?",
+                options: ["Yes (हाँ)", "No (नहीं)", "Not sure (पता नहीं)", "Recently delivered calf (हाल ही में बच्चा दिया है)"]
+            },
+            {
+                text: "Is the cattle giving milk? or क्या पशु दूध दे रहा है?",
+                options: ["Yes..regularly (हाँ, नियमित रूप से)", "Yes..but less than normal (हाँ, लेकिन कम)", "No (नहीं)", "Not applicable (Ox/Male Buffalo) (लागू नहीं (नर/बैल))"]
+            },
+            {
+                text: "Select the feed intake condition of the cattle: or पशु के चारे (खाने) की स्थिति क्या है?",
+                options: ["Normal feed intake (सामान्य रूप से चारा खा रहा है)", "Reduced feed intake or सामान्य से कम चारा खा रहा है", "Severely reduced / not eating or बहुत कम खा रहा है / बिल्कुल नहीं खा रहा", "Excessive eating or आवश्यकता से अधिक चारा खा रहा है"]
+            },
+            {
+                text: "Water intake of cattle? or पानी पीने की मात्रा?",
+                options: ["Very low (बहुत कम)", "Low (कम)", "Normal (सामान्य)", "High (अधिक)"]
+            },
+            {
+                text: "Water intake of cattle? or पानी पीने की मात्रा?",
+                options: ["Very low (बहुत कम)", "Low (कम)", "Normal (सामान्य)", "High (अधिक)"]
+            },
+            {
+                text: "Activity level of cattle? or पशु की सक्रियता का स्तर कैसा है?",
+                options: ["Very low (बहुत कम)", "Low (कम)", "Normal (सामान्य)", "High (अधिक)"]
+            },
+            {
+                text: "Does the cattle have fever? or क्या पशु को बुखार है?",
+                options: ["Yes (हाँ)", "Mild (हल्का)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Any breathing problem or cough? or क्या सांस लेने में दिक्कत या खांसी है?",
+                options: ["Severe (बहुत ज्यादा)", "Mild (हल्की)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Is there nasal discharge? or क्या नाक से स्राव (पानी/मवाद) आ रहा है?",
+                options: ["Severe (बहुत ज्यादा)", "Mild (हल्का)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Mouth ulcers or excess saliva? or क्या मुंह में छाले या ज्यादा लार है?",
+                options: ["Severe (बहुत ज्यादा)", "Mild (हल्का)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Dung condition? or गोबर की स्थिति कैसी है?",
+                options: ["Hard (सख्त)", "Loose (पतला)", "Normal (सामान्य)", "Blood or mucus (खून या म्यूकस)"]
+            },
+            {
+                text: "Is the abdomen swollen (bloat)? or क्या पेट फूला हुआ लग रहा है?",
+                options: ["Severe (बहुत ज्यादा)", "Mild (हल्का)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Is urine color abnormal? or क्या पेशाब का रंग असामान्य है?",
+                options: ["Dark (गहरा)", "Very dark/blood (बहुत गहरा या खून)", "Normal (सामान्य)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Udder swelling, pain, or abnormal milk? or क्या थन में सूजन, दर्द या दूध में गड़बड़ी है?",
+                options: ["Severe (बहुत ज्यादा)", "Mild (हल्का)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Signs of ticks or worms? or क्या टिक या कीड़ों के लक्षण हैं?",
+                options: ["Severe (बहुत ज्यादा)", "Mild (हल्का)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Not eating for 24 hours? or क्या पशु 24 घंटे से खाना नहीं खा रहा है?",
+                options: ["Yes (हाँ)", "Slightly reduced (थोड़ा कम)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Can the cattle stand properly? or क्या पशु ठीक से खड़ा हो पा रहा है?",
+                options: ["No (नहीं)", "difficulty (कठिनाई से)", "Yes, normal (हाँ, सामान्य)", "Not sure (पता नहीं)"]
+            },
+            {
+                text: "Severe bleeding or calving problem? or क्या ज्यादा खून बह रहा है या बच्चा देने में समस्या है?",
+                options: ["Yes, severe (हाँ, गंभीर)", "Mild problem (हल्की समस्या)", "No (नहीं)", "Not sure (पता नहीं)"]
+            },
+        ];
+        /* ===================== */
+
+        let currentQuestion = 0;
+        let selectedOption = null;
+
+        const questionEl = document.querySelector(".question");
+        const optionsEl = document.querySelector(".options");
+        const chooseBtn = document.querySelector(".choose-btn");
+        const progressFill = document.querySelector(".progress-fill");
+        const progressCount = document.querySelector(".progress-count");
+        const content = document.querySelector(".content");
+
+        function loadQuestion() {
+            content.classList.add("fade-out");
+
+            setTimeout(() => {
+                const q = questions[currentQuestion];
+
+                questionEl.textContent = q.text;
+                optionsEl.innerHTML = "";
+
+                q.options.forEach(optionText => {
+                    const div = document.createElement("div");
+                    div.className = "option";
+                    div.textContent = optionText;
+
+                    div.onclick = () => {
+                        document.querySelectorAll(".option")
+                            .forEach(o => o.classList.remove("selected"));
+                        div.classList.add("selected");
+
+                        chooseBtn.classList.add("active");
+                        chooseBtn.disabled = false;
+                        selectedOption = optionText;
+                    };
+
+                    optionsEl.appendChild(div);
+                });
+
+                progressFill.style.width =
+                    ((currentQuestion + 1) / questions.length) * 100 + "%";
+
+                progressCount.textContent =
+                    `${currentQuestion + 1} / ${questions.length}`;
+
+                chooseBtn.disabled = true;
+                chooseBtn.classList.remove("active");
+
+                content.classList.remove("fade-out");
+                content.classList.add("fade-in");
+            }, 300);
+        }
+
+        chooseBtn.onclick = () => {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                alert("Quiz Completed 🎉");
+            }
+        };
+
+        loadQuestion();
+    </script>
+
+</body>
+
+</html>
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Quiz UI</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            background: #f2f2f2;
+        }
+
+        /* PAGE WRAPPER */
+        .page-wrapper {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* HEADER */
+        .header {
+            width: 100%;
+            background: #ffffff;
+            padding: 20px 0;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .header img {
+            width: 130px;
+            height: auto;
+        }
+
+        /* QUIZ CARD */
+        .container {
+            width: 90%;
+            max-width: 900px;
+            background: #eef0f3;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px auto;
+        }
+
+        /* Progress */
+        .progress-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 6px;
+            background: #d7d9dc;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #000;
+            transition: width 0.4s ease;
+        }
+
+        .progress-count {
+            background: #d7d9dc;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .breed-title {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #133dbb;
+        }
+
+
+        /* Question */
+        .question {
+            margin: 35px 0 25px;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        /* Options */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .option {
+            background: #fff;
+            padding: 18px 22px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.25s ease;
+        }
+
+        .option:hover {
+            border-color: #000;
+            transform: translateY(-2px);
+        }
+
+        .option.selected {
+            border-color: #133dbb;
+            background: #e6edff;
+        }
+
+        /* Button */
+        .button-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .choose-btn {
+            background: #a9adb3;
+            color: #fff;
+            border: none;
+            padding: 16px 70px;
+            border-radius: 40px;
+            font-size: 16px;
+            cursor: not-allowed;
+            transition: all 0.3s ease;
+        }
+
+        .choose-btn.active {
+            background: #133dbb;
+            cursor: pointer;
+        }
+
+        .choose-btn.active:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        @media (max-width: 600px) {
+            .question {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="page-wrapper">
+
+        
+        <div class="header">
+            <img src="{{ url_for('static', filename='logo.jpeg') }}" alt="PashuSetu Logo">
+        </div>
+
+       
+        <div class="container">
+
+            <div class="progress-wrapper">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div class="progress-count"></div>
+            </div>
+
+            <div class="question"></div>
+            <div class="options"></div>
+
+            <div class="button-wrapper">
+                <button class="choose-btn" disabled>CHOOSE</button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        <h2 class="breed-title">
+            Breed Detected: {{ breed }}
+        </h2>
+
+        const questions = [
+            {
+                text: "What is the gender of your cattle? / आपके पशु का लिंग क्या है?",
+                options: ["Cow (गाय)", "Buffalo (भैंस)", "Ox (बैल)", "Male Buffalo (भैंसा)"]
+            },
+            {
+                text: "Is the cattle giving milk? / क्या पशु दूध दे रहा है?",
+                options: ["Yes (हाँ)", "Less than normal", "No (नहीं)", "Not applicable"]
+            }
+        ];
+
+        let current = 0;
+
+        const qEl = document.querySelector(".question");
+        const optEl = document.querySelector(".options");
+        const btn = document.querySelector(".choose-btn");
+        const fill = document.querySelector(".progress-fill");
+        const count = document.querySelector(".progress-count");
+
+        function loadQuestion() {
+            const q = questions[current];
+            qEl.textContent = q.text;
+            optEl.innerHTML = "";
+            btn.disabled = true;
+            btn.classList.remove("active");
+
+            q.options.forEach(opt => {
+                const d = document.createElement("div");
+                d.className = "option";
+                d.textContent = opt;
+                d.onclick = () => {
+                    document.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+                    d.classList.add("selected");
+                    btn.disabled = false;
+                    btn.classList.add("active");
+                };
+                optEl.appendChild(d);
+            });
+
+            fill.style.width = ((current + 1) / questions.length) * 100 + "%";
+            count.textContent = `${current + 1} / ${questions.length}`;
+        }
+
+        btn.onclick = () => {
+            if (current < questions.length - 1) {
+                current++;
+                loadQuestion();
+            } else {
+                alert("Quiz Completed 🎉");
+            }
+        };
+
+        loadQuestion();
+    </script>
+
+</body>
+
+</html> -->
