@@ -8,7 +8,7 @@
             "type": "chrome",
             "request": "launch",
             "name": "Open quiz.html",
-            "file": "c:\\Users\\man31\\Desktop\\P S\\main\\CattleBreedAI\\templates\\quiz.html"
+            "file": "${workspaceFolder}/templates/quiz.html"
         }
     ]
 }
